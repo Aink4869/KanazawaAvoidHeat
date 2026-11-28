@@ -373,51 +373,194 @@
     body.ui-pc #legend { bottom: 210px; }
     body.ui-pc.setup #legend { display: block; bottom: 16px; left: auto; right: 60px; }
     body.ui-pc #fabs { top: 24px; }
-    /* スマホは地図を主役にし、設定は起点・終点だけを常時出す */
+    /* スマホ＝地図ファースト。上下パネルを薄くし、地図の見える面積を最大化 */
     body.ui-phone #setup {
       max-height: none;
       overflow: visible;
-      padding: 8px 10px;
+      padding: 6px 8px 8px;
+      left: 6px; right: 6px; top: calc(var(--safe-top) + 6px);
+      border-radius: 12px;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 1px 6px rgba(0,0,0,.18);
     }
-    body.ui-phone #setup .setup-head { margin-bottom: 2px; }
-    body.ui-phone #setup .setup-head h1 { font-size: 14px; }
-    body.ui-phone .od-row { margin: 2px 0; }
-    body.ui-phone .od-field { padding: 7px 8px; }
+    body.ui-phone #setup .setup-head { margin-bottom: 2px; gap: 4px; }
+    body.ui-phone #setup .setup-head h1 { display: none; }
+    body.ui-phone .icon-btn { width: 40px; height: 40px; }
+    body.ui-phone .od-row {
+      margin: 3px 0; gap: 6px; flex-wrap: nowrap; align-items: center;
+    }
+    body.ui-phone .od-field {
+      padding: 8px 10px; font-size: 14px; min-height: 40px;
+      line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    /* 「現在地から」はアイコンのみ（縦スペース節約） */
+    body.ui-phone .loc-btn {
+      width: 40px; min-width: 40px; height: 40px; margin-left: 0; padding: 0;
+      justify-content: center; border-radius: 50%;
+    }
+    body.ui-phone .loc-btn span { display: none; }
     body.ui-phone #setupMore { display: none; }
     body.ui-phone #setup.is-open {
-      max-height: min(42%, calc(100% - var(--sheet-space, 140px) - 12px));
+      max-height: min(40%, calc(100% - var(--sheet-space, 120px) - 10px));
       overflow: auto;
       -webkit-overflow-scrolling: touch;
+      background: #fff;
     }
     body.ui-phone #setup.is-open #setupMore { display: block; }
     .more-btn { display: none; }
     body.ui-phone .more-btn {
-      display: block; width: 100%; margin-top: 6px; border: 1px solid var(--line); background: #f8f9fa;
-      color: var(--blue); border-radius: 8px; padding: 6px 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); background: #f8f9fa;
+      color: var(--blue); border-radius: 10px; padding: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; min-height: 40px;
     }
-    body.ui-phone #sheet { padding: 6px 10px calc(var(--safe-bottom) + 8px); }
-    body.ui-phone #sheet .grab { display: none; }
-    body.ui-phone #uiSwitch { margin: 0 0 6px; }
-    body.ui-phone #uiSwitch button { padding: 4px 2px; font-size: 12px; }
-    body.ui-phone .status { margin-bottom: 6px; }
-    body.ui-phone .pill { padding: 10px 14px; }
+    body.ui-phone select, body.ui-phone input[type="date"] {
+      font-size: 16px; padding: 10px 8px; min-height: 44px; border-radius: 10px;
+    }
+    body.ui-phone .tg-row { padding: 8px 10px; min-height: 48px; border-radius: 12px; }
+    body.ui-phone .tg-text { font-size: 13px; }
+    body.ui-phone .tg-text small { font-size: 11px; }
+    body.ui-phone .tg-sw { width: 40px; height: 24px; border-radius: 12px; }
+    body.ui-phone .tg-sw::after { width: 20px; height: 20px; top: 2px; left: 2px; }
+    body.ui-phone .tg-row input:checked + .tg-sw::after { left: 18px; }
+    body.ui-phone .seg button { padding: 8px 4px; font-size: 12px; min-height: 48px; }
+    body.ui-phone .seg button small { font-size: 10px; }
+    body.ui-phone .factor-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    body.ui-phone .factor-grid label { font-size: 13px; min-height: 36px; }
+    body.ui-phone #sheet {
+      padding: 6px 12px calc(var(--safe-bottom) + 10px);
+      border-radius: 16px 16px 0 0;
+      max-width: none;
+      background: rgba(255,255,255,.96);
+    }
+    body.ui-phone #sheet .grab {
+      display: block; width: 36px; height: 4px; margin: 0 auto 6px; background: #bdc1c6;
+    }
+    body.ui-phone .sheet-attr { display: none; }
+    body.ui-phone:not(.framed) #uiSwitch { display: none; }
+    body.ui-phone.framed #uiSwitch { margin: 0 0 6px; }
+    body.ui-phone #uiSwitch button { padding: 8px 4px; font-size: 12px; min-height: 40px; }
+    /* 接続済みならステータス行を畳む（地図を広げる） */
+    body.ui-phone.setup:not(.has-summary) .status.ok { display: none; }
+    body.ui-phone .status { margin-bottom: 4px; font-size: 12px; }
+    body.ui-phone .sum-pair { gap: 10px; margin: 2px 0 6px; }
+    body.ui-phone .sum-kicker { font-size: 12px; }
+    body.ui-phone .sum-pct { font-size: 22px; }
+    body.ui-phone .sum-sys { font-size: 11px; }
+    body.ui-phone .sum-meta { font-size: 12px; margin-bottom: 8px; }
+    body.ui-phone .btn-row { gap: 8px; }
+    body.ui-phone .pill {
+      padding: 11px 14px; font-size: 15px; min-height: 46px; border-radius: 23px;
+    }
+    body.ui-phone .pill.primary { flex: 1 1 auto; }
+    body.ui-phone:not(.has-summary) .pill.primary { flex: 1 1 100%; }
+    body.ui-phone #btnClearPts { order: 3; flex: 1 1 100%; min-height: 40px; font-size: 13px; padding: 8px; }
+    body.ui-phone:not(.has-any-pt) #btnClearPts { display: none; }
+    body.ui-phone .sheet-fab {
+      width: 44px; height: 44px; top: -56px; right: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.28);
+    }
+    body.ui-phone #banner { left: 6px; right: 6px; top: calc(var(--safe-top) + 6px); max-width: none; }
+    body.ui-phone .bn-main { padding: 10px 10px 10px 12px; border-radius: 14px; gap: 8px; }
+    body.ui-phone .bn-arrow { width: 42px; height: 42px; }
+    body.ui-phone .bn-arrow svg { width: 42px; height: 42px; }
+    body.ui-phone .bn-dist { font-size: 13px; }
+    body.ui-phone .bn-road { font-size: 20px; }
+    body.ui-phone .bn-sub { font-size: 12px; }
+    body.ui-phone .bn-btn { width: 40px; height: 40px; }
+    body.ui-phone .bn-then { font-size: 13px; padding: 6px 12px 7px; }
+    body.ui-phone #fabs {
+      right: 8px; top: auto; bottom: calc(var(--sheet-space, 120px) + 48px); gap: 8px;
+    }
+    body.ui-phone .fab { width: 46px; height: 46px; font-size: 12px; }
+    body.ui-phone .fab svg { width: 22px; height: 22px; }
+    body.ui-phone .fab .fab-l { font-size: 9px; }
+    body.ui-phone .eta-kicker { font-size: 12px; }
+    body.ui-phone .eta-time { font-size: 22px; }
+    body.ui-phone .eta-sys { font-size: 11px; }
+    body.ui-phone .round { width: 48px; height: 48px; }
+    body.ui-phone .chip { padding: 8px 12px; font-size: 13px; min-height: 36px; }
+    body.ui-phone #stepsPanel { height: 70%; max-width: none; border-radius: 16px 16px 0 0; }
+    body.ui-phone .sp-head { padding: 12px 10px 8px 14px; }
+    body.ui-phone .sp-head h2 { font-size: 16px; }
+    body.ui-phone .st-item { padding: 12px 14px; gap: 10px; }
+    body.ui-phone .st-ins { font-size: 14px; }
+    body.ui-phone .st-meta { font-size: 12px; }
+    /* 検索中は凡例を隠し、地図を広く。ナビ／日陰色分け時のみ出す */
+    body.ui-phone.setup:not(.has-summary) #legend { display: none; }
+    /* ルート表示後：上カードを消し、下はコンパクトにして地図の大半を出す */
+    body.ui-phone.has-summary #setup { display: none !important; }
+    body.ui-phone.has-summary .status { display: none !important; }
+    body.ui-phone.has-summary #uiSwitch { display: none !important; }
+    body.ui-phone.has-summary:not(.sheet-open) #btnClearPts,
+    body.ui-phone.has-summary:not(.sheet-open) #btnStepsSetup { display: none !important; }
+    body.ui-phone.has-summary:not(.sheet-open) .sum-meta,
+    body.ui-phone.has-summary:not(.sheet-open) .sum-sys { display: none; }
+    body.ui-phone.has-summary #sheet {
+      padding: 4px 12px calc(var(--safe-bottom) + 8px);
+    }
+    body.ui-phone.has-summary .grab { display: none; }
+    body.ui-phone.has-summary .sum-pair { margin: 0 0 4px; gap: 8px; }
+    body.ui-phone.has-summary .sum-kicker { font-size: 11px; }
+    body.ui-phone.has-summary .sum-pct { font-size: 20px; line-height: 1.1; }
+    body.ui-phone.has-summary .pill { min-height: 44px; padding: 10px 12px; font-size: 15px; }
+    body.ui-phone.has-summary .pill.primary { flex: 1 1 auto; }
+    body.ui-phone.has-summary #btnSheetMore {
+      display: inline-flex; flex: 0 0 auto; min-width: 72px; min-height: 44px;
+      padding: 8px 10px; font-size: 13px;
+    }
+    body.ui-phone.has-summary.sheet-open #btnClearPts,
+    body.ui-phone.has-summary.sheet-open #btnStepsSetup { display: inline-flex !important; }
+    body.ui-phone.has-summary.sheet-open .sum-meta { display: block; }
+    #btnSheetMore { display: none; }
+    #btnShowSetup {
+      display: none; position: absolute; z-index: 1000;
+      top: calc(var(--safe-top) + 8px); left: 8px;
+      border: none; background: #fff; color: var(--blue); font-weight: 700; font-size: 13px;
+      border-radius: 20px; padding: 10px 14px; min-height: 40px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer;
+    }
+    body.ui-phone.has-summary #btnShowSetup { display: inline-flex; align-items: center; gap: 4px; }
+    body.ui-phone.has-summary.editing-route #setup {
+      display: block !important;
+      max-height: min(36%, calc(100% - var(--sheet-space, 120px) - 8px));
+      overflow: auto;
+    }
+    body.ui-phone.has-summary.editing-route #btnShowSetup { display: none; }
     body.ui-phone #legend {
-      left: 8px;
+      left: 6px;
       right: auto;
-      bottom: calc(var(--sheet-space, 140px) + 4px);
-      max-width: min(168px, calc(100% - 72px));
-      padding: 3px 6px;
+      bottom: calc(var(--sheet-space, 120px) + 6px);
+      max-width: min(130px, calc(100% - 70px));
+      padding: 4px 6px;
+      font-size: 10px;
     }
-    body.ui-phone #legend .lg-cs svg { width: 22px; height: 26px; }
+    body.ui-phone #legend .lg-cs svg { width: 18px; height: 22px; }
     body.ui-phone #signs,
     body.ui-phone #recenter {
-      bottom: calc(var(--sheet-space, 140px) + 8px);
+      bottom: calc(var(--sheet-space, 120px) + 8px);
     }
+    body.ui-phone #recenter {
+      padding: 10px 14px; font-size: 14px; border-radius: 22px; min-height: 40px;
+    }
+    body.ui-phone #toast {
+      top: calc(var(--safe-top) + 8px);
+      max-width: calc(100% - 20px);
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    body.ui-phone .help-card { padding: 16px 14px; border-radius: 16px; }
+    body.ui-phone .help-card h2 { font-size: 17px; }
+    body.ui-phone .help-card ul { font-size: 14px; }
     body.ui-phone.framed { background: #c5c9ce; }
     body.ui-phone.framed #stage {
       top: 16px; bottom: 16px; width: min(400px, calc(100% - 32px)); left: 50%;
       transform: translateX(-50%); border-radius: 28px; border: 10px solid #202124;
       box-shadow: 0 16px 48px rgba(0,0,0,.28); background: #e8eaed;
+    }
+    @media (max-width: 700px) {
+      html { -webkit-text-size-adjust: 100%; }
     }
   </style>
 </head>
@@ -435,6 +578,8 @@
     <div id="map" role="application" aria-label="地図"></div>
     <div id="fog"></div>
   </div>
+
+  <button type="button" id="btnShowSetup" aria-label="条件を変更">条件変更</button>
 
   <!-- 検索モード -->
   <section id="setup" aria-label="ルート設定">
@@ -600,6 +745,7 @@
           <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
           <span id="t_start">ナビ開始</span>
         </button>
+        <button type="button" class="pill" id="btnSheetMore" aria-expanded="false">詳細</button>
         <button class="pill hidden" id="btnStepsSetup">
           <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
           <span id="t_steps">ステップ</span>
@@ -939,7 +1085,7 @@
 
       // ---------- 地図 ----------
       // 出典表示は地図の外（シート上）に固定する。3D 表示で地図要素ごと回転するため。
-      var map = L.map('map', { zoomControl: false, attributionControl: false, maxZoom: 19 })
+      var map = window.__naviMap = L.map('map', { zoomControl: false, attributionControl: false, maxZoom: 19 })
         .setView([36.5665, 136.6595], 15);
       L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
         maxNativeZoom: 18, maxZoom: 19
@@ -1052,6 +1198,8 @@
         fd.classList.toggle('picking', pickTarget === 'dest');
         $('btnMyLoc').classList.toggle('on', !!(orig && orig.fromHere));
         $('btnSearch').disabled = !(orig && dest);
+        document.body.classList.toggle('has-any-pt', !!(orig || dest));
+        document.body.classList.toggle('has-od', !!(orig && dest));
       }
       function invalidateRoutes() {
         routes = { old: null, new: null };
@@ -1061,12 +1209,29 @@
         $('btnStart').classList.add('hidden');
         $('btnStepsSetup').classList.add('hidden');
         $('btnSearch').classList.remove('hidden');
-        document.body.classList.remove('has-summary');
+        document.body.classList.remove('has-summary', 'sheet-open', 'editing-route');
         fitSetup();
       }
       function fitSetup() {
-        var sh = $('sheet') ? $('sheet').offsetHeight : 180;
-        document.documentElement.style.setProperty('--sheet-space', (sh + 28) + 'px');
+        var sh = $('sheet') ? $('sheet').offsetHeight : 120;
+        var pad = document.body.classList.contains('ui-phone') ? 10 : 28;
+        document.documentElement.style.setProperty('--sheet-space', (sh + pad) + 'px');
+        if (map) {
+          requestAnimationFrame(function () {
+            try { map.invalidateSize({ pan: false }); } catch (e) {}
+          });
+        }
+      }
+      function refitRouteMap() {
+        fitSetup();
+        requestAnimationFrame(function () {
+          try {
+            if (!map) return;
+            map.invalidateSize({ pan: false });
+            var r = routes[sys];
+            if (r && r.ll && r.ll.length) map.fitBounds(L.latLngBounds(r.ll), fitPadding());
+          } catch (e) {}
+        });
       }
       function clearPoints() {
         if (nav) {
@@ -1106,6 +1271,24 @@
         fitSetup();
         requestAnimationFrame(function () { if (map) map.invalidateSize({ pan: false }); });
       };
+      if ($('btnShowSetup')) {
+        $('btnShowSetup').onclick = function () {
+          document.body.classList.add('editing-route');
+          $('setup').classList.add('is-open');
+          refreshSetupMore();
+          refitRouteMap();
+        };
+      }
+      if ($('btnSheetMore')) {
+        $('btnSheetMore').onclick = function () {
+          var open = document.body.classList.toggle('sheet-open');
+          $('btnSheetMore').textContent = open ? '閉じる' : '詳細';
+          $('btnSheetMore').setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) $('btnStepsSetup').classList.remove('hidden');
+          else $('btnStepsSetup').classList.add('hidden');
+          refitRouteMap();
+        };
+      }
       window.addEventListener('resize', fitSetup);
       fitSetup();
       function setOrig(lat, lon, label, fromHere) {
@@ -1871,11 +2054,14 @@
       }
       function fitPadding() {
         if (window.innerWidth >= 900) return { paddingTopLeft: [460, 40], paddingBottomRight: [80, 40], maxZoom: 17 };
-        var su = $('setup').getBoundingClientRect();
+        var setupEl = $('setup');
+        var setupHidden = !setupEl || setupEl.classList.contains('hidden') ||
+          (getComputedStyle(setupEl).display === 'none');
+        var su = setupHidden ? { height: 0, bottom: 48 } : setupEl.getBoundingClientRect();
         var sh = $('sheet').getBoundingClientRect();
-        var top = su.height ? su.bottom + 16 : 80;
-        var bottom = sh.height ? window.innerHeight - sh.top + 24 : 80;
-        return { paddingTopLeft: [30, Math.round(top)], paddingBottomRight: [30, Math.round(bottom)], maxZoom: 17 };
+        var top = setupHidden ? 56 : (su.height ? su.bottom + 12 : 56);
+        var bottom = sh.height ? window.innerHeight - sh.top + 16 : 80;
+        return { paddingTopLeft: [24, Math.round(top)], paddingBottomRight: [24, Math.round(bottom)], maxZoom: 17 };
       }
 
       function showSummary(r) {
@@ -1901,8 +2087,14 @@
         $('btnStart').classList.remove('hidden');
         $('btnStepsSetup').classList.remove('hidden');
         document.body.classList.add('has-summary');
+        document.body.classList.remove('editing-route');
+        document.body.classList.remove('sheet-open');
+        if ($('btnSheetMore')) {
+          $('btnSheetMore').textContent = '詳細';
+          $('btnSheetMore').setAttribute('aria-expanded', 'false');
+        }
         setStatus(T('readyRoute'), 'ok');
-        requestAnimationFrame(fitSetup);
+        requestAnimationFrame(refitRouteMap);
       }
       function escapeHtml(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
