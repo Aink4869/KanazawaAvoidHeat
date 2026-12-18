@@ -1,6 +1,7 @@
 """統合版ルート探索（日陰コスト＋クーリングシェルター立ち寄り経由）。"""
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass
 from datetime import date
@@ -349,6 +350,44 @@ def _chosen_edges(G: nx.MultiDiGraph, path: list) -> list[dict]:
         )
         rows.append(data)
     return rows
+
+
+PROFILE_STEP_M = 2.0
+
+
+def _edge_shade_profiles(
+    G: nx.MultiDiGraph, path: list, mask: np.ndarray, grid: ShadowGrid
+) -> list[str]:
+    """経路の各辺を約2 mごとに読んだ日陰（'1'）／日なた（'0'）の並び。画面の細かい色分け用。"""
+    ny, nx_ = mask.shape[-2], mask.shape[-1]
+    cellx = (grid.xmax - grid.xmin) / nx_
+    celly = (grid.ymax - grid.ymin) / ny
+    out: list[str] = []
+    for u, v in zip(path[:-1], path[1:]):
+        if u not in G or v not in G[u]:
+            continue
+        _k, data = min(
+            G[u][v].items(),
+            key=lambda kv: (float(kv[1].get("nav_cost", 0.0)), str(kv[0])),
+        )
+        pu = (float(G.nodes[u]["x"]), float(G.nodes[u]["y"]))
+        pv = (float(G.nodes[v]["x"]), float(G.nodes[v]["y"]))
+        line = data.get("geometry")
+        if line is None or line.is_empty:
+            line = LineString([pu, pv])
+        else:
+            c0, c1 = line.coords[0], line.coords[-1]
+            if math.hypot(c0[0] - pu[0], c0[1] - pu[1]) > math.hypot(c1[0] - pu[0], c1[1] - pu[1]):
+                line = LineString(list(line.coords)[::-1])
+        n = max(1, int(math.ceil(line.length / PROFILE_STEP_M)))
+        bits = []
+        for i in range(n):
+            p = line.interpolate((i + 0.5) / n, normalized=True)
+            c = int((p.x - grid.xmin) / cellx)
+            r = int((grid.ymax - p.y) / celly)
+            bits.append("1" if 0 <= r < ny and 0 <= c < nx_ and float(mask[r, c]) >= 0.5 else "0")
+        out.append("".join(bits))
+    return out
 
 
 def _length_weighted(rows: list[dict], attr: str) -> float:
@@ -700,6 +739,12 @@ def route_shadow_aware_integrated(
     }
     if accuracy_delta is not None:
         stats["accuracy_vs_reference"] = accuracy_delta
+    if factors.use_shadow:
+        try:
+            stats["edge_shade_profiles"] = _edge_shade_profiles(Gp, path, mask, active_grid)
+            stats["edge_shade_profile_step_m"] = PROFILE_STEP_M
+        except Exception as e:
+            stats["edge_shade_profiles_error"] = str(e)
 
     try:
         from integrated.nav_steps import build_nav_steps

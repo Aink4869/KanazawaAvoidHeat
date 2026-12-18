@@ -215,6 +215,9 @@
       box-shadow: 0 1px 3px rgba(0,0,0,.2);
     }
     #legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+    #legend .lg-fine { display: flex; align-items: center; gap: 3px; margin-top: 2px; cursor: pointer; user-select: none; }
+    #legend .lg-fine.hidden { display: none; }
+    #legend .lg-fine input { margin: 0; width: 12px; height: 12px; }
     #legend .lg-cs { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; line-height: 1.25; max-width: 180px; }
     #legend .lg-cs svg { width: 28px; height: 32px; flex-shrink: 0; }
 
@@ -707,6 +710,7 @@
   <div id="legend">
     <div id="lgShadeRow" class="hidden"><i style="background:var(--blue)"></i><span id="t_lgShade">日陰の区間</span></div>
     <div id="lgSunRow" class="hidden"><i style="background:var(--sun)"></i><span id="t_lgSun">日なたの区間</span></div>
+    <label id="lgFineRow" class="lg-fine hidden"><input type="checkbox" id="lgFine"><span id="t_lgFine">細かく表示</span></label>
     <div class="lg-cs"><span id="lgCsPic" aria-hidden="true"></span><span><b id="t_lgCs">クーリングシェルター</b><br><span id="t_lgCsSub">この絵の場所で涼めます</span></span></div>
   </div>
 
@@ -836,7 +840,7 @@
           ready: '起点と終点を地図で指定し、「ルート検索」を押してください。',
           readyRoute: 'ルートを表示しました。「ナビ開始」で案内を始めます。', apiOff: 'サーバーに接続できません。',
           min: '分', hr: '時間', arriveAt: '到着', then: '次に', shade: '日陰', sun: '日なた', here: '現在地',
-          restShade: '残り日陰', recenter: '現在地に戻る', lgShade: '日陰の区間', lgSun: '日なたの区間',
+          restShade: '残り日陰', recenter: '現在地に戻る', lgShade: '日陰の区間', lgSun: '日なたの区間', lgFine: '細かく表示',
           offRoute: 'ルートから外れました', reroute: 'タップして再検索', arrived: '目的地に到着しました',
           arrivedSub: 'おつかれさまでした', destination: '目的地', mOrig: '起点', mDest: '終点',
           myLoc: '現在地', gpsNg: '現在地を取得できませんでした', outArea: '現在地が研究範囲（金沢中心部）から離れています',
@@ -883,7 +887,7 @@
           ready: 'Set origin and destination on the map, then tap Directions.',
           readyRoute: 'Route ready. Tap Start to begin navigation.', apiOff: 'Cannot reach the server.',
           min: 'min', hr: 'h', arriveAt: 'arrival', then: 'Then', shade: 'Shade', sun: 'Sun', here: 'Now',
-          restShade: 'Shade ahead', recenter: 'Re-center', lgShade: 'Shaded', lgSun: 'Sunny',
+          restShade: 'Shade ahead', recenter: 'Re-center', lgShade: 'Shaded', lgSun: 'Sunny', lgFine: 'Detailed',
           offRoute: 'You are off route', reroute: 'Tap to reroute', arrived: 'You have arrived',
           arrivedSub: 'Great job staying cool', destination: 'Destination', mOrig: 'Origin', mDest: 'Destination',
           myLoc: 'My location', gpsNg: 'Could not get your location', outArea: 'Your location is outside the study area (central Kanazawa)',
@@ -1035,6 +1039,7 @@
         $('t_recenter').textContent = T('recenter');
         $('t_lgShade').textContent = T('lgShade');
         $('t_lgSun').textContent = T('lgSun');
+        $('t_lgFine').textContent = T('lgFine');
         $('t_fabShade').textContent = T('fabShade');
         $('spTitle').textContent = T('detailTitle');
         $('btnLang').textContent = isEn ? '日本語' : 'EN';
@@ -1121,6 +1126,8 @@
       var routes = { old: null, new: null };
       var fixedVisitCsId = null;
       var shadeColoring = true;
+      var shadeFine = false;
+      try { shadeFine = localStorage.getItem('shadeFine') === '1'; } catch (e) {}
       var voiceOn = true;
       var nav = null;
       var wakeLock = null;
@@ -1808,6 +1815,7 @@
           sys: sysKey, res: res, st: st, ll: ll, xy: xy, cum: cum, total: cum[cum.length - 1],
           kx: kx, ky: ky, lat0: lat0, lon0: lon0,
           segShade: st.edge_shade_fractions || [],
+          segProfile: st.edge_shade_profiles || [],
           steps: steps,
           csAlong: wp ? wp.along : null,
           csId: cv.cs_id != null ? cv.cs_id : null,
@@ -1994,13 +2002,82 @@
           return len > 0 ? (sh / len) >= 0.5 : false;
         }
         var colored = [];
+        var runs = shadeFine ? fineRuns(r) : null;
+        if (runs) {
+          var ri = 0;
+          for (var s = 1; s < simple.length; s++) {
+            var A = r.cum[idx[s - 1]], B = r.cum[idx[s]];
+            var P0 = simple[s - 1], P1 = simple[s];
+            if (B - A < 0.01) {
+              while (ri < runs.length - 1 && runs[ri].b <= A) ri++;
+              pushPiece(colored, P0, P1, runs[ri].shade);
+              continue;
+            }
+            while (ri < runs.length - 1 && runs[ri].b <= A) ri++;
+            for (var k = ri; k < runs.length && runs[k].a < B; k++) {
+              var t0 = (Math.max(runs[k].a, A) - A) / (B - A);
+              var t1 = (Math.min(runs[k].b, B) - A) / (B - A);
+              if (t1 - t0 < 1e-6) continue;
+              pushPiece(colored, lerpLL(P0, P1, t0), lerpLL(P0, P1, t1), runs[k].shade);
+            }
+          }
+          if (colored.length) return colored;
+        }
         for (var s = 1; s < simple.length; s++) {
-          var shade = shadedSpan(idx[s - 1], idx[s]);
-          var prev = colored[colored.length - 1];
-          if (prev && prev.shade === shade) prev.ll.push(simple[s]);
-          else colored.push({ ll: [simple[s - 1], simple[s]], shade: shade });
+          pushPiece(colored, simple[s - 1], simple[s], shadedSpan(idx[s - 1], idx[s]));
         }
         return colored.length ? colored : [{ ll: simple, shade: false }];
+      }
+      function lerpLL(a, b, t) {
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      }
+      function pushPiece(colored, a, b, shade) {
+        var prev = colored[colored.length - 1];
+        if (prev && prev.shade === shade) prev.ll.push(b);
+        else colored.push({ ll: [a, b], shade: shade });
+      }
+      var FINE_MIN_RUN_M = 10;
+      // 約2 mごとの日陰／日なたを、経路に沿った区間 {a, b, shade} にまとめる（10 m未満の切替えは前後に吸収）
+      function fineRuns(r) {
+        var prof = r.segProfile;
+        if (!prof || prof.length !== r.cum.length - 1) return null;
+        var runs = [];
+        for (var i = 0; i < prof.length; i++) {
+          var s0 = r.cum[i], len = r.cum[i + 1] - s0, bits = prof[i] || '';
+          if (!bits.length || len <= 0) continue;
+          var step = len / bits.length;
+          for (var j = 0; j < bits.length; j++) {
+            var sh = bits.charAt(j) === '1', a = s0 + j * step, b = a + step;
+            var last = runs[runs.length - 1];
+            if (last && last.shade === sh) last.b = b;
+            else runs.push({ a: a, b: b, shade: sh });
+          }
+        }
+        if (!runs.length) return null;
+        var changed = true;
+        while (changed && runs.length > 1) {
+          changed = false;
+          var minI = -1, minL = FINE_MIN_RUN_M;
+          for (var k = 0; k < runs.length; k++) {
+            var L = runs[k].b - runs[k].a;
+            if (L < minL) { minL = L; minI = k; }
+          }
+          if (minI < 0) break;
+          if (minI === 0) runs[1].a = runs[0].a;
+          else runs[minI - 1].b = runs[minI].b;
+          runs.splice(minI, 1);
+          var merged = [runs[0]];
+          for (var m = 1; m < runs.length; m++) {
+            var lm = merged[merged.length - 1];
+            if (lm.shade === runs[m].shade) lm.b = runs[m].b;
+            else merged.push(runs[m]);
+          }
+          runs = merged;
+          changed = true;
+        }
+        runs[0].a = Math.min(runs[0].a, 0);
+        runs[runs.length - 1].b = Math.max(runs[runs.length - 1].b, r.total);
+        return runs;
       }
       function drawRoute(r, fit) {
         routeGroup.clearLayers();
@@ -2020,6 +2097,8 @@
         });
         $('lgShadeRow').classList.toggle('hidden', !useShade);
         $('lgSunRow').classList.toggle('hidden', !useShade);
+        $('lgFineRow').classList.toggle('hidden', !(useShade && r.segProfile && r.segProfile.length));
+        $('lgFine').checked = shadeFine;
         $('legend').classList.remove('hidden');
         traveledLine = L.polyline([], { color: '#9aa0a6', weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round', smoothFactor: 0, interactive: false }).addTo(routeGroup);
 
@@ -2515,6 +2594,13 @@
       $('fabShade').onclick = function () {
         shadeColoring = !shadeColoring;
         $('fabShade').classList.toggle('on', shadeColoring);
+        var r = nav ? nav.route : routes[sys];
+        if (r) drawRoute(r, false);
+        if (nav) updateNav(true);
+      };
+      $('lgFine').onchange = function () {
+        shadeFine = !!this.checked;
+        try { localStorage.setItem('shadeFine', shadeFine ? '1' : '0'); } catch (e) {}
         var r = nav ? nav.route : routes[sys];
         if (r) drawRoute(r, false);
         if (nav) updateNav(true);
