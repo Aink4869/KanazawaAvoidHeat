@@ -859,7 +859,8 @@
           detailTitle: 'ルートの詳細', fabShade: '日陰', voiceOn: '音声', voiceOff: '消音',
           ahead: '{d}先、{i}', startSay: '案内を開始します。{i}', sysSwitched: '{sys}のルートに切り替えました',
           needOD: '起点と終点を指定してください', errPrefix: 'エラー: ', backMap: '通常表示に戻る',
-          shadeRoute: '日陰率', etaShade: '日陰率', durLabel: '所要', swap: '入れ替えました',
+          shadeRoute: '日陰率（木漏れ日込み）', etaShade: '日陰率', durLabel: '所要', swap: '入れ替えました',
+          shadeArea: '影がかかる範囲',
           useCs: 'クーリングシェルター立ち寄りを必須にする', useCsOn: 'オン：必ず1か所に寄ります', useCsOff: '必須を解除：目的地へ直行',
           showLoc: '現在地を表示する', showLocOn: '青い点を表示中。起点に使えます', showLocOff: 'オフのときは位置を出しません',
           factors: '歩行区間のコスト要素', factorsHint: 'チェックした項目だけが道のコストに使われます。',
@@ -907,6 +908,7 @@
           ahead: 'In {d}, {i}', startSay: 'Starting navigation. {i}', sysSwitched: 'Switched to the {sys} route',
           needOD: 'Set origin and destination', errPrefix: 'Error: ', backMap: 'Back to map view',
           shadeRoute: 'Shade', etaShade: 'Shade', durLabel: 'Time', swap: 'Swapped',
+          shadeArea: 'Shadow cover',
           useCs: 'Require a cooling-shelter stop', useCsOn: 'On: always stop at one shelter', useCsOff: 'Requirement off: go straight',
           showLoc: 'Show my location', showLocOn: 'Blue dot on. You can use it as the origin', showLocOff: 'Off: your location stays hidden',
           factors: 'Route cost factors', factorsHint: 'Only checked items are used in the walking cost.',
@@ -1824,7 +1826,9 @@
           walk: fac.walk_speed_m_s || baseFactors.walk_speed_m_s || 1.2,
           dwell: cv.enabled === false || cv.cs_id == null ? 0
             : (fac.cs_dwell_time_s != null ? fac.cs_dwell_time_s : (baseFactors.cs_dwell_time_s || 600)),
-          meanShade: st.mean_shadow_fraction_on_path || 0
+          segScore: st.edge_shade_scores || null,
+          meanArea: st.mean_shadow_fraction_on_path || 0,
+          meanShade: st.mean_shade_score_on_path != null ? st.mean_shade_score_on_path : (st.mean_shadow_fraction_on_path || 0)
         };
       }
 
@@ -1868,7 +1872,7 @@
           var s0 = Math.max(r.cum[i], along), s1 = r.cum[i + 1];
           var len = Math.max(0, s1 - s0);
           tot += len;
-          sh += len * (r.segShade[i] || 0);
+          sh += len * ((r.segScore || r.segShade)[i] || 0);
         }
         return tot > 0 ? sh / tot : 0;
       }
@@ -2147,8 +2151,9 @@
         var walkS = r.total / r.walk;
         $('sumBox').classList.remove('hidden');
         $('sumShade').innerHTML =
-          '<div class="sum-kicker">' + escapeHtml(T('shadeRoute')) + '</div>' +
+          '<div class="sum-kicker">' + escapeHtml(T(r.segScore ? 'shadeRoute' : 'etaShade')) + '</div>' +
           '<div class="sum-pct">' + escapeHtml(pct(r.meanShade)) + '</div>' +
+          (r.segScore ? '<div class="sum-sys">' + escapeHtml(T('shadeArea') + ' ' + pct(r.meanArea)) + '</div>' : '') +
           '<div class="sum-sys">' + escapeHtml(sysLabel(r.sys) + ' · ' + (fineObs ? T('obs2') : T('obs12')) + ' · ' + $('routeDate').value + ' ' + String($('hour').value).padStart(2, '0') + ':00') + '</div>';
         $('sumTime').innerHTML =
           '<div class="sum-kicker">' + escapeHtml(T('durLabel')) + '</div>' +
@@ -2205,7 +2210,7 @@
       function openSteps() {
         var r = nav ? nav.route : routes[sys];
         if (!r) return;
-        $('spSub').textContent = sysLabel(r.sys) + ' · ' + fmtDist(r.total) + ' · ' + T('shadeRoute') + ' ' + pct(r.meanShade);
+        $('spSub').textContent = sysLabel(r.sys) + ' · ' + fmtDist(r.total) + ' · ' + T('etaShade') + ' ' + pct(r.meanShade);
         var list = $('stepsList');
         list.innerHTML = '';
         var curIdx = nav ? currentStepIndex(nav.route, nav.along) : -1;

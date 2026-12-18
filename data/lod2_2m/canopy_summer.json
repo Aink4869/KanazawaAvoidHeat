@@ -1,0 +1,25 @@
+{
+ "variable": "樹冠率 f（0〜1）。fcan_q200 / 200",
+ "source_spring": "金沢市 nendophoto2024（2024年4月）ExG",
+ "source_summer": "Sentinel-2 L2A S2B 2026-09-01 NDVI → 植生被覆率の春からの増分を加算（FVC夏≥0.3、f≥0.2 のみ残す）",
+ "ndvi_endpoints": {
+  "ndvi_soil_p2": -0.003860789118334651,
+  "ndvi_veg_p98": 0.8181052207946777,
+  "fvc_summer_mean": 0.3953116834163666,
+  "fvc_spring_mean": 0.3251984119415283,
+  "delta_mean_where_canopyA": 0.12628492712974548,
+  "delta_mean_all": 0.07153641432523727
+ },
+ "density": {
+  "疎": 39243,
+  "中": 43992,
+  "密": 43756,
+  "合計": 126991,
+  "平均f": 0.5863436460494995
+ },
+ "tau_model": "すき間モデル τ=(1−f)+f·τ_leaf, τ_leaf=0.085（福井市の葉の影の透過率を金沢市街路樹本数で重み付け）",
+ "tau_leaf": 0.085,
+ "fallback_f_when_no_crown": 0.55,
+ "grid_ny": 783,
+ "grid_nx": 489
+}

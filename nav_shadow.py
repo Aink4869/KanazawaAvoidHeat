@@ -248,6 +248,23 @@ def load_lod2_2m_observation(
     return mask, grid, info
 
 
+def lod2_2m_layers(hour_local: int):
+    """直前に読んだ 2 m 日別データの (建物の影, 木の影, フォルダ, 樹高)。無ければ None。"""
+    pack = _LOD2_2M
+    if pack is None:
+        return None
+    hours = [int(h) for h in pack["meta"]["hours_local"]]
+    if hour_local not in hours:
+        hour_local = min(hours, key=lambda h: abs(h - hour_local))
+    hi = hours.index(hour_local)
+    return (
+        pack["building"][hi],
+        pack["tree"][hi],
+        Path(pack["path"]).parent,
+        float(pack["meta"].get("tree_height_m", 14.9) or 14.9),
+    )
+
+
 def time_index(grid: ShadowGrid, when: date, hour_local: int) -> int:
     if hour_local not in grid.hours:
         hour_local = min(grid.hours, key=lambda h: abs(h - hour_local))

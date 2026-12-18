@@ -70,6 +70,21 @@ API で1リクエストごとに差分だけ欲しい場合は `compare_accuracy
 - `visit_cs_id`: 立ち寄り CS の `cs_id`。`null` で自動（終点が CS 近傍ならその CS を優先）
 - 応答 `stats.cooling_shelter_visit` に立ち寄り先名称・区間数（1 or 2）が入ります
 
+## 木漏れ日込みの日陰率（表示のみ）
+
+2 m・樹木あり（`shadow_cell_m: 2`, `include_tree_shade: true`）のとき、応答に次が加わります。
+ルートの選び方（`nav_cost` と `mean_shadow_fraction_on_path`）は変わりません。
+
+| キー | 内容 |
+|------|------|
+| `mean_shade_score_on_path` | 経路の日陰の強さ（長さ重み平均）。建物の影=1、木の影=1−τ、日なた=0 |
+| `edge_shade_scores` | 辺ごとの日陰の強さ（約2 mごとの平均） |
+| `shade_score` | 太陽高度・方位、木の影のマス数など |
+
+τ はすき間モデル τ=(1−f)+f·0.085（`nav_shade_score.py`）。f は影を落とした樹冠の樹冠率で、
+`data/lod2_2m/canopy_summer.npz`（2024年4月の航空写真に 2026-09-01 の Sentinel-2 で夏の茂りを足したもの）から読みます。
+円井の日陰動画（2026-09-30 14時、道路辺138本）では、日陰率の偏りが +18.3 → +4.4 ポイントになりました。
+
 ## データ
 
 - `ジオコーディング/cooling_shelters.geojson`

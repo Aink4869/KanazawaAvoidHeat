@@ -359,10 +359,26 @@ def _edge_shade_profiles(
     G: nx.MultiDiGraph, path: list, mask: np.ndarray, grid: ShadowGrid
 ) -> list[str]:
     """経路の各辺を約2 mごとに読んだ日陰（'1'）／日なた（'0'）の並び。画面の細かい色分け用。"""
+    return [
+        "".join("1" if v >= 0.5 else "0" for v in vals)
+        for vals in _edge_samples(G, path, mask, grid)
+    ]
+
+
+def _edge_scores(
+    G: nx.MultiDiGraph, path: list, score: np.ndarray, grid: ShadowGrid
+) -> list[float]:
+    """経路の各辺の日陰の強さ（約2 mごとの平均）。"""
+    return [float(np.mean(vals)) if vals else 0.0 for vals in _edge_samples(G, path, score, grid)]
+
+
+def _edge_samples(
+    G: nx.MultiDiGraph, path: list, mask: np.ndarray, grid: ShadowGrid
+) -> list[list[float]]:
     ny, nx_ = mask.shape[-2], mask.shape[-1]
     cellx = (grid.xmax - grid.xmin) / nx_
     celly = (grid.ymax - grid.ymin) / ny
-    out: list[str] = []
+    out: list[list[float]] = []
     for u, v in zip(path[:-1], path[1:]):
         if u not in G or v not in G[u]:
             continue
@@ -380,13 +396,13 @@ def _edge_shade_profiles(
             if math.hypot(c0[0] - pu[0], c0[1] - pu[1]) > math.hypot(c1[0] - pu[0], c1[1] - pu[1]):
                 line = LineString(list(line.coords)[::-1])
         n = max(1, int(math.ceil(line.length / PROFILE_STEP_M)))
-        bits = []
+        vals = []
         for i in range(n):
             p = line.interpolate((i + 0.5) / n, normalized=True)
             c = int((p.x - grid.xmin) / cellx)
             r = int((grid.ymax - p.y) / celly)
-            bits.append("1" if 0 <= r < ny and 0 <= c < nx_ and float(mask[r, c]) >= 0.5 else "0")
-        out.append("".join(bits))
+            vals.append(float(mask[r, c]) if 0 <= r < ny and 0 <= c < nx_ else 0.0)
+        out.append(vals)
     return out
 
 
@@ -745,6 +761,33 @@ def route_shadow_aware_integrated(
             stats["edge_shade_profile_step_m"] = PROFILE_STEP_M
         except Exception as e:
             stats["edge_shade_profiles_error"] = str(e)
+    if factors.use_shadow and loaded is not None and getattr(factors, "include_tree_shade", False):
+        try:
+            from nav_shadow import lod2_2m_layers
+            from nav_shade_score import shade_score_grid
+
+            layers = lod2_2m_layers(int(tree_info.get("shade_hour", hour_local)))
+            if layers is not None:
+                bld, tre, folder, tree_h = layers
+                score_day = date.fromisoformat(str(tree_info.get("shade_date") or when.isoformat()))
+                score, score_info = shade_score_grid(
+                    folder,
+                    bld,
+                    tre,
+                    score_day,
+                    int(tree_info.get("shade_hour", hour_local)),
+                    (active_grid.xmin, active_grid.xmax, active_grid.ymin, active_grid.ymax),
+                    tree_h_m=tree_h,
+                )
+                if score is not None:
+                    escore = _edge_scores(Gp, path, score, active_grid)
+                    num = sum(l * s for l, s in zip(lengths, escore))
+                    den = sum(lengths)
+                    stats["edge_shade_scores"] = [round(s, 3) for s in escore]
+                    stats["mean_shade_score_on_path"] = num / den if den else 0.0
+                    stats["shade_score"] = score_info
+        except Exception as e:
+            stats["shade_score_error"] = str(e)
 
     try:
         from integrated.nav_steps import build_nav_steps
